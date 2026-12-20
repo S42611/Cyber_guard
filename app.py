@@ -106,11 +106,27 @@ def home():
 
 @app.route("/api/sample")
 def sample():
-    path = os.path.join(os.path.dirname(__file__), "sample_data", "demo_login_logs.csv")
-    df = parse_logs(pd.read_csv(path))
-    data = dashboard_data(analyse(df))
-    persist("demo dataset", data)
-    return jsonify(data)
+    base = os.path.dirname(__file__)
+
+    paths = [
+        os.path.join(base, "sample_data", "demo_login_logs.csv"),
+        os.path.join(base, "demo_login_logs.csv")
+    ]
+
+    path = next((p for p in paths if os.path.isfile(p)), None)
+
+    if not path:
+        return jsonify({
+            "error": "Demo CSV file not found."
+        }), 404
+
+    try:
+        df = parse_logs(pd.read_csv(path))
+        data = dashboard_data(analyse(df))
+        persist("demo dataset", data)
+        return jsonify(data)
+    except Exception as exc:
+        return jsonify({"error": str(exc)}), 500
 
 @app.route("/api/analyse", methods=["POST"])
 def upload():
