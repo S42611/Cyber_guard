@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CyberGuard | Log Anomaly Detector</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+<div class="app-shell">
+  <main class="main">
+    <header class="topbar"><div><div class="eyebrow">SECURITY OPERATIONS / OVERVIEW</div><h1>Threat monitoring dashboard</h1><p>Review login behaviour and investigate unusual patterns.</p></div><div class="top-status"><span class="pulse"></span> ENGINE READY</div></header>
+    <section id="overview" class="stats-grid">
+      <article class="stat"><div class="stat-head">Total login attempts <span>↗</span></div><strong id="total">—</strong><small>Analysed events</small></article>
+      <article class="stat"><div class="stat-head">Successful logins <span class="green">●</span></div><strong id="success">—</strong><small>Accepted attempts</small></article>
+      <article class="stat"><div class="stat-head">Failed attempts <span class="orange">●</span></div><strong id="failed">—</strong><small>Rejected attempts</small></article>
+      <article class="stat accent"><div class="stat-head">Suspicious activity <span class="red">●</span></div><strong id="suspicious">—</strong><small id="highMeta">High-risk: —</small></article>
+    </section>
+    <section id="analysis" class="panel upload-panel">
+      <div class="section-title"><div><div class="eyebrow">INGESTION</div><h2>Analyse login logs</h2><p>Upload a CSV or load the built-in synthetic scenario.</p></div><span class="tag">RULE ENGINE · LOCAL</span></div>
+      <div class="upload-row"><label class="file-pick">＋ <span id="fileName">Choose CSV file</span><input id="csvFile" type="file" accept=".csv,text/csv"></label><button class="btn primary" id="runBtn">▶ Run analysis</button><button class="btn secondary" id="demoBtn">Load demo data</button></div>
+      <div class="schema-hint">Required columns: <code>timestamp, username, ip_address, location, status</code> · status must be success or failed · max 5 MB</div>
+      <div id="message" class="message" role="status">Ready. Load demo data to see the detector in action.</div>
+    </section>
+    <section id="alerts" class="panel">
+      <div class="section-title"><div><div class="eyebrow">INVESTIGATION QUEUE</div><h2>Recent security alerts</h2><p>Flagged events with explainable risk scores.</p></div><span class="tag" id="alertCount">0 ALERTS</span></div>
+      <div class="table-wrap"><table><thead><tr><th>EVENT / TIME (UTC)</th><th>USER</th><th>IP ADDRESS</th><th>LOCATION</th><th>RISK</th><th>SCORE</th><th>WHY FLAGGED</th></tr></thead><tbody id="alertsBody"><tr><td colspan="7" class="empty">No analysis yet. Run the demo to populate alerts.</td></tr></tbody></table></div>
+      <p class="disclaimer">A flag indicates an unusual pattern in this dataset, not proof of a compromise or malicious activity.</p>
+    </section>
+    <section id="analytics" class="charts-grid">
+      <article class="panel chart-panel"><div class="section-title"><div><h2>Login activity</h2><p>Events over the analysed sequence</p></div></div><canvas id="activityChart"></canvas></article>
+      <article class="panel chart-panel"><div class="section-title"><div><h2>Successful vs failed</h2><p>Outcome breakdown</p></div></div><canvas id="outcomeChart"></canvas></article>
+      <article class="panel chart-panel"><div class="section-title"><div><h2>Risk distribution</h2><p>Rule-engine classification</p></div></div><canvas id="riskChart"></canvas></article>
+      <article class="panel chart-panel"><div class="section-title"><div><h2>Hourly activity</h2><p>UTC hour of day</p></div></div><canvas id="hourChart"></canvas></article>
+    </section>
+    <section id="reports" class="panel report-panel"><div><div class="eyebrow">EXPORT CENTER</div><h2>Security analysis report</h2><p>Download event-level results, including risk scores and detection reasons.</p></div><button class="btn primary" id="exportBtn">↓ Export CSV report</button></section>
+    <footer>CyberGuard FOR04 · Defensive analytics prototype · Synthetic data only</footer>
+  </main>
+</div>
+
+<!-- CyberGuard floating radial navigation -->
+<nav class="radial-nav" id="radialNav" aria-label="Dashboard navigation">
+  <a class="radial-link" href="#overview" data-section="overview" aria-label="Overview" title="Overview"><span class="radial-symbol">⌂</span><span class="radial-label">Overview</span></a>
+  <a class="radial-link" href="#analysis" data-section="analysis" aria-label="Log analysis" title="Log analysis"><span class="radial-symbol">⌕</span><span class="radial-label">Log analysis</span></a>
+  <a class="radial-link" href="#alerts" data-section="alerts" aria-label="Security alerts" title="Security alerts"><span class="radial-symbol">⛨</span><span class="radial-label">Alerts</span></a>
+  <a class="radial-link" href="#analytics" data-section="analytics" aria-label="Analytics" title="Analytics"><span class="radial-symbol">▥</span><span class="radial-label">Analytics</span></a>
+  <a class="radial-link" href="#reports" data-section="reports" aria-label="Reports" title="Reports"><span class="radial-symbol">▤</span><span class="radial-label">Reports</span></a>
+  <button class="radial-toggle" id="radialToggle" type="button" aria-expanded="false" aria-controls="radialNav" aria-label="Open dashboard navigation">
+    <span class="radial-core">⬡</span><span class="radial-toggle-text">MENU</span>
+  </button>
+</nav>
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+<script>
+(() => {
+  const nav = document.getElementById('radialNav');
+  const toggle = document.getElementById('radialToggle');
+  const links = [...nav.querySelectorAll('.radial-link')];
+  const setOpen = (open) => {
+    nav.classList.toggle('is-open', open);
+    toggle.setAttribute('aria-expanded', String(open));
+    toggle.setAttribute('aria-label', open ? 'Close dashboard navigation' : 'Open dashboard navigation');
+  };
+  toggle.addEventListener('click', () => setOpen(!nav.classList.contains('is-open')));
+  links.forEach(link => link.addEventListener('click', () => setOpen(false)));
+  document.addEventListener('keydown', event => { if (event.key === 'Escape') setOpen(false); });
+
+  const sections = links.map(link => document.getElementById(link.dataset.section)).filter(Boolean);
+  if ('IntersectionObserver' in window) {
+    const observer = new IntersectionObserver(entries => {
+      entries.forEach(entry => {
+        if (!entry.isIntersecting) return;
+        links.forEach(link => {
+          const active = link.dataset.section === entry.target.id;
+          link.classList.toggle('is-active', active);
+          if (active) link.setAttribute('aria-current', 'location');
+          else link.removeAttribute('aria-current');
+        });
+      });
+    }, { rootMargin: '-22% 0px -58% 0px', threshold: 0 });
+    sections.forEach(section => observer.observe(section));
+  }
+})();
+</script>
+</body></html>
